@@ -3,7 +3,7 @@ schema_version: 1
 
 context:
   name: fleche
-  version: "0.19.2"
+  version: "0.26.1"
   python_min: "3.11"
 
 recipe:
@@ -12,10 +12,10 @@ recipe:
 
 source:
   url: https://pypi.org/packages/source/${{ name[0] }}/${{ name }}/${{ name }}-${{ version }}.tar.gz
-  sha256: 6a79274784f92d368a94fe75517d9a5a3c8317724d06fa110835aac3d697b857
+  sha256: 14fabfa61d8656f2a7a3092341f93397d8c2abce4849e553740eff62099bf9d9
 
 build:
-  number: 0
+  number: 1
 
 outputs:
   # Minimal install: the actual built package with core runtime deps only.
@@ -29,12 +29,10 @@ outputs:
       host:
         - python ${{ python_min }}.*
         - setuptools >=64.0
-        - setuptools-scm >=8
+        - setuptools-scm >=9
         - pip
       run:
         - python >=${{ python_min }},<3.15
-        - numpy
-        - pandas >=2.2,<4
         - pyiron_snippets
         - filelock
     tests:
@@ -47,6 +45,10 @@ outputs:
             - '*'
 
   # Full install: metapackage pulling fleche-base plus all optional runtime deps.
+  # TODO: add fleche-numpy and fleche-pandas (digest hooks for numpy/pandas) to
+  # run and test requirements once they are available on conda-forge.  They are
+  # released independently from fleche's repository and depend on fleche-base,
+  # never on this metapackage.
   - package:
       name: fleche
     build:
@@ -58,7 +60,7 @@ outputs:
         - cloudpickle
         - dill
         - sqlalchemy
-        - bagofholding ==0.1.12
+        - bagofholding >=0.1.12,<0.1.17
     tests:
       - python:
           imports:
@@ -71,7 +73,9 @@ outputs:
           source:
             - tests/
         script:
-          - pytest -m smoke
+          # Only collect tests/smoke: the rest of the suite imports numpy, pandas
+          # and fleche-numpy/fleche-pandas at module level.
+          - pytest -m smoke tests/smoke
         requirements:
           run:
             - pytest
@@ -79,7 +83,7 @@ outputs:
             - cloudpickle
             - dill
             - sqlalchemy
-            - bagofholding ==0.1.12
+            - bagofholding >=0.1.12,<0.1.17
 
 about:
   homepage: https://github.com/pmrv/fleche
