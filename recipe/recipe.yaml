@@ -15,7 +15,7 @@ source:
   sha256: 14fabfa61d8656f2a7a3092341f93397d8c2abce4849e553740eff62099bf9d9
 
 build:
-  number: 0
+  number: 1
 
 outputs:
   # Minimal install: the actual built package with core runtime deps only.
@@ -44,19 +44,15 @@ outputs:
             - ${{ python_min }}.*
             - '*'
 
-  # Full install: metapackage pulling fleche-base plus all optional runtime deps
-  # and the digest hooks for numpy and pandas.  fleche-numpy and fleche-pandas
-  # are released independently from fleche's repository and have feedstocks of
-  # their own; they depend on fleche-base, never on this metapackage.
+  # Full install: metapackage pulling fleche-base plus all optional runtime deps.
+  # TODO: add fleche-numpy and fleche-pandas (digest hooks for numpy/pandas) to
+  # run and test requirements once they are available on conda-forge.  They are
+  # released independently from fleche's repository and depend on fleche-base,
+  # never on this metapackage.
   - package:
       name: fleche
     build:
       noarch: generic
-      # Bootstrap for 0.24.0: fleche-numpy and fleche-pandas need
-      # fleche-base >=0.24, so they can only reach conda-forge after this
-      # build has published it.  Revert this commit (and bump the build
-      # number) once they are available.
-      skip: true
     requirements:
       run:
         - python >=${{ python_min }},<3.15
@@ -65,8 +61,6 @@ outputs:
         - dill
         - sqlalchemy
         - bagofholding >=0.1.12,<0.1.17
-        - fleche-numpy
-        - fleche-pandas
     tests:
       - python:
           imports:
@@ -79,7 +73,9 @@ outputs:
           source:
             - tests/
         script:
-          - pytest -m smoke
+          # Only collect tests/smoke: the rest of the suite imports numpy, pandas
+          # and fleche-numpy/fleche-pandas at module level.
+          - pytest -m smoke tests/smoke
         requirements:
           run:
             - pytest
@@ -88,8 +84,6 @@ outputs:
             - dill
             - sqlalchemy
             - bagofholding >=0.1.12,<0.1.17
-            - fleche-numpy
-            - fleche-pandas
 
 about:
   homepage: https://github.com/pmrv/fleche
